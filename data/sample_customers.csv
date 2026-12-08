@@ -1,0 +1,16 @@
+customer_id,account_type,last_activity_date
+C001,paid,2026-12-02
+C002,trial,2026-11-29
+C003,paid,2026-10-23
+C004,trial,2026-11-02
+C005,paid,2026-11-07
+C006,paid,2026-12-07
+C007,trial,2026-12-01
+C008,paid,2026-11-30
+C009,paid,2026-11-29
+C010,paid,2026-11-08
+C011,paid,2026-11-06
+C012,trial,2026-11-07
+C013,trial,2026-11-06
+C014,paid,2026-10-08
+C015,trial,2026-12-06

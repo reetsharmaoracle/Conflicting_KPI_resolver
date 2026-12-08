@@ -1,0 +1,4 @@
+iat-agent-sdk==2.6.3
+iat-service-sdk==1.1.26
+iat-rag-ingestion-sdk==3.0.6
+iat-evaluation-sdk==1.1.22

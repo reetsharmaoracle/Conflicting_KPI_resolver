@@ -1,0 +1,19 @@
+{
+  "active_customers": {
+    "v1": {
+      "effective_from": "2026-11-30",
+      "activity_window_days": 30,
+      "allowed_account_types": ["paid"]
+    },
+    "v2": {
+      "effective_from": "2026-12-07",
+      "activity_window_days": 30,
+      "allowed_account_types": ["paid", "trial"]
+    },
+    "v3": {
+      "effective_from": "2026-12-14",
+      "activity_window_days": 7,
+      "allowed_account_types": ["paid"]
+    }
+  }
+}

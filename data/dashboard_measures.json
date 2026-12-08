@@ -1,0 +1,42 @@
+{
+  "finance": {
+    "name": "Finance",
+    "measure_meaning": "How many paying customers are still using the product.",
+    "team_position": "Our query is correct for paying customers who were active in the last 30 days.",
+    "query_rules": {"allowed_account_types": ["paid"], "activity_window_days": 30},
+    "measure": "Active Customers",
+    "description": "Count paid customers whose last activity was 30 days ago or less.",
+    "metric_id": "active_customers",
+    "version": "v1"
+  },
+  "growth": {
+    "name": "Growth",
+    "measure_meaning": "How many customers are engaging with the product, including people on a trial.",
+    "team_position": "Our query is correct for product engagement. Active trials count too.",
+    "query_rules": {"allowed_account_types": ["paid", "trial"], "activity_window_days": 30},
+    "measure": "Active Customers",
+    "description": "Count paid and trial customers whose last activity was 30 days ago or less.",
+    "metric_id": "active_customers",
+    "version": "v2"
+  },
+  "product": {
+    "name": "Product",
+    "measure_meaning": "How many paying customers used the product in the past week.",
+    "team_position": "Our query is correct for weekly activity among paying customers.",
+    "query_rules": {"allowed_account_types": ["paid"], "activity_window_days": 7},
+    "measure": "Active Customers",
+    "description": "Count paid customers whose last activity was 7 days ago or less.",
+    "metric_id": "active_customers",
+    "version": "v3"
+  },
+  "growth_archive": {
+    "name": "Growth Archive",
+    "measure_meaning": "How many customers the archived dashboard describes as active, including people on a trial.",
+    "team_position": "The archived query follows the paid-only definition it originally used.",
+    "query_rules": {"allowed_account_types": ["paid"], "activity_window_days": 30},
+    "measure": "Active Customers",
+    "description": "Count paid and trial customers whose last activity was 30 days ago or less.",
+    "metric_id": "active_customers",
+    "version": "v1"
+  }
+}

@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Conflicting KPI Definition Resolver</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b29;
+      --muted: #50625d;
+      --line: #d8e3de;
+      --paper: #fff;
+      --canvas: #f1f5f2;
+      --accent: #115b4b;
+      --deep: #123b33;
+      --mint: #e1f0e9;
+      --warm: #fff2d9;
+      --amber: #78511b;
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    h1, h2, h3, h4, p { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .65; }
+    :focus-visible { outline: 3px solid #32816d; outline-offset: 4px; }
+    header { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .header-inner, main { max-width: 1260px; margin: auto; padding-inline: clamp(18px, 4vw, 54px); }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 70px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; }
+    .brand-icon { display: grid; place-items: center; border-radius: 8px; width: 35px; height: 35px; background: var(--deep); color: #fff; font-size: 1.1rem; }
+    .header-note { color: var(--muted); font-size: .85rem; }
+    main { padding-block: 34px 54px; }
+    .hero { background: var(--deep); color: #fff; border-radius: 18px 18px 5px 5px; padding: clamp(20px, 3vw, 36px); }
+    .hero p:first-child { color: #b7d8cc; font-size: .83rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin-block: 8px 10px; font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.05; letter-spacing: -.045em; font-weight: 400; }
+    .hero p:last-child { color: #dcece6; max-width: 65ch; }
+    .layout { margin-top: 20px; }
+    .date-field { display: grid; gap: 4px; color: var(--muted); font-size: .85rem; }
+    .date-field input { border: 1px solid #afc4ba; border-radius: 6px; padding: 7px 10px; color: var(--ink); }
+    .date-actions { align-items: end; }
+    .panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: clamp(16px, 3vw, 26px); }
+    h2 { font-size: 1.15rem; letter-spacing: -.025em; }
+    .scan-summary { margin-top: 14px; }
+    .findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    .finding-card { display: flex; flex-direction: column; gap: 7px; }
+    .finding-card button { align-self: flex-start; margin-top: auto; }
+    .secondary { background: var(--paper); color: var(--accent); border: 1px solid #afc4ba; padding: 6px 12px; border-radius: 6px; font-weight: 600; }
+    .secondary:hover:not(:disabled) { background: var(--mint); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+    .primary { border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 10px 17px; font-weight: 650; }
+    .primary:hover:not(:disabled) { background: var(--deep); }
+    .status { color: var(--muted); font-size: .87rem; }
+    .scope { border-top: 1px solid var(--line); padding-top: 13px; margin-top: 7px; color: var(--muted); font-size: .86rem; }
+    .notice { margin-top: 15px; padding: 12px 14px; border-radius: 8px; background: var(--warm); color: var(--amber); }
+    #report { margin-top: 20px; }
+    .results-header { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px 18px; }
+    .card { padding: 14px; background: #f6f9f7; border: 1px solid var(--line); border-radius: 8px; }
+    .card h3, .card h4 { font-size: 1rem; overflow-wrap: anywhere; }
+    .version { color: var(--muted); font-size: .83rem; }
+    .team-position, .measure-copy { margin-top: 8px; font-size: .88rem; }
+    .table-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .evidence-heading { margin-top: 12px; font-size: .95rem; }
+    #empty-changes { margin-top: 8px; }
+    .card pre { overflow-x: auto; margin-bottom: 0; padding: 8px; background: var(--paper); border-radius: 5px; font-size: .76rem; }
+    .report-part { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+    .report-part h3 { font-size: 1.12rem; }
+    .record-ids { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+    .record-ids li { background: var(--paper); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; font-size: .85rem; }
+    .record-ids .changed { background: var(--mint); border-color: #94bea9; font-weight: 650; }
+    #finding { margin-top: 6px; }
+    .table-wrap { width: 100%; overflow-x: auto; margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+    th, td { vertical-align: top; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+    th { background: #f6f9f7; white-space: nowrap; }
+    th[scope=row] { background: transparent; }
+    tr.changed { background: var(--mint); }
+    .decision { font-weight: 700; white-space: nowrap; }
+    .reason { display: block; color: var(--muted); min-width: 100px; }
+    details { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 11px; }
+    summary { cursor: pointer; font-weight: 650; }
+    .detail-list { margin: 8px 0 0; padding-left: 1.3em; overflow-wrap: anywhere; }
+    .detail-list li + li { margin-top: 5px; }
+    .sources { color: var(--muted); font-size: .84rem; }
+    .table-heading { margin-top: 20px; }
+    @media (max-width: 760px) {
+      .findings { grid-template-columns: minmax(0, 1fr); }
+      .hero { border-radius: 12px 12px 5px 5px; }
+    }
+    @media (max-width: 380px) { .header-note { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="brand"><span class="brand-icon" aria-hidden="true">Δ</span> Conflicting KPI Definition Resolver</span>
+      <span class="header-note">IAT workshop demo</span>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <p>Active Customers</p>
+      <h1>Why do the totals differ?</h1>
+      <p>Find disagreements across dashboards or compare which KPI rules were in force on two dates.</p>
+    </section>
+    <div class="layout">
+      <div>
+        <section class="panel" aria-labelledby="scan-title">
+          <h2 id="scan-title">Scan dashboard definitions</h2>
+          <div class="actions">
+            <button class="primary" id="scan" type="button">Find discrepancies</button>
+            <span id="progress" class="status" role="status"></span>
+          </div>
+          <details id="history-controls">
+            <summary>Compare rules over time</summary>
+            <div class="actions date-actions">
+              <label class="date-field">Earlier report date
+                <input id="date-before" type="date" value="2026-11-30" required>
+              </label>
+              <label class="date-field">Later report date
+                <input id="date-after" type="date" value="2026-12-07" required>
+              </label>
+              <button class="secondary" id="history" type="button">Compare rule versions</button>
+            </div>
+          </details>
+          <p id="problem" class="notice" role="alert" hidden></p>
+          <div id="scan-results" hidden>
+            <p id="scan-summary" class="scan-summary"></p>
+            <ul id="scan-blocked" class="detail-list" hidden></ul>
+            <div id="findings" class="findings"></div>
+          </div>
+          <p class="scope">The team statements, queries, and customer records are simulated. Totals refer to the supplied sample.</p>
+        </section>
+        <section class="panel" id="report" aria-labelledby="report-title" hidden>
+          <div class="results-header">
+            <h2 id="report-title" tabindex="-1">Comparison results</h2>
+            <p class="status" id="sample-size"></p>
+          </div>
+          <section class="report-part" aria-labelledby="definition-title">
+            <h3 id="definition-title">1. Versioned metric definitions</h3>
+            <div class="cards" id="definitions"></div>
+          </section>
+          <section class="report-part" id="measure-section" aria-labelledby="measure-title">
+            <h3 id="measure-title">2. Dashboard measure descriptions</h3>
+            <div class="cards" id="measure-descriptions"></div>
+            <p id="caution" class="notice" hidden></p>
+          </section>
+          <section class="report-part" aria-labelledby="discrepancy-title">
+            <h3 id="discrepancy-title">3. Exact rule and included sample records</h3>
+            <ul class="detail-list" id="exact-rules" hidden></ul>
+            <p id="finding"></p>
+            <div class="cards" id="included-customers"></div>
+            <p id="highlight-note" class="status" hidden>Highlighted IDs count under only one definition.</p>
+            <details id="record-details">
+              <summary>Customer record details</summary>
+              <div class="table-heading">
+                <h4 id="customer-title">Customers counted differently</h4>
+                <button class="secondary" id="show-customers" type="button" aria-pressed="false">Show all customers</button>
+              </div>
+              <p id="empty-changes" class="status" hidden>Both definitions count the same sample customers.</p>
+              <p id="history-note" class="status" hidden>Each sample customer has one recorded activity date.</p>
+              <div id="customer-table" class="table-wrap" tabindex="0" aria-label="Customer evidence table">
+                <table>
+                  <thead id="table-head"></thead>
+                  <tbody id="table-body"></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+          <details id="evidence-panel">
+            <summary>Evidence and workflow</summary>
+            <h3 class="evidence-heading">Sources</h3>
+            <ul class="detail-list" id="sources"></ul>
+            <section id="query-checks" hidden>
+              <h3 class="evidence-heading">Team query checks</h3>
+              <div class="cards" id="queries"></div>
+            </section>
+            <section id="workflow" hidden>
+              <h3 class="evidence-heading">IAT workflow</h3>
+              <ol class="detail-list" id="trace"></ol>
+              <p class="scope" id="metrics"></p>
+            </section>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const progress = byId("progress");
+    const problem = byId("problem");
+    const scanButton = byId("scan");
+    const historyButton = byId("history");
+    const beforeDate = byId("date-before");
+    const afterDate = byId("date-after");
+    const findings = byId("findings");
+    if (new URLSearchParams(location.search).get("workshop") === "history") {
+      byId("history-controls").open = true;
+    }
+    const reportSides = ["left", "right"];
+    const ruleNames = {
+      allowed_account_types: "account eligibility",
+      activity_window_days: "activity window",
+      activity_timing: "activity timing"
+    };
+    const names = {
+      resolve_metric_evidence: "Resolve versions and descriptions",
+      evaluate_sample_records: "Evaluate sample records",
+      verify_sample_discrepancy: "Verify discrepancy"
+    };
+
+    function element(tag, text, className) {
+      const item = document.createElement(tag);
+      if (text !== undefined) item.textContent = text;
+      if (className) item.className = className;
+      return item;
+    }
+
+    function renderWorkflow(report) {
+      byId("workflow").hidden = !report.workflow_trace.length;
+      byId("trace").replaceChildren(...report.workflow_trace.map(entry => {
+        const recovery = entry.via === "workflow_recovery" ? " (workflow recovery)" : "";
+        const outcome = entry.status === "ok" ? "" : " · " + entry.status.replaceAll("_", " ");
+        return element("li", (names[entry.tool] || entry.tool) + recovery + outcome);
+      }));
+      const metrics = report.run_metrics;
+      byId("metrics").hidden = !metrics;
+      if (metrics) {
+        const toolCalls = metrics.tool_calls + (metrics.tool_calls === 1 ? " tool call" : " tool calls");
+        const modelCalls = metrics.llm_calls + (metrics.llm_calls === 1 ? " model call" : " model calls");
+        byId("metrics").textContent = "IAT Evaluation measured " + toolCalls + ", " +
+          modelCalls + ", and " + (metrics.elapsed_ms / 1000).toFixed(1) + " s workflow runtime.";
+      }
+    }
+
+    const formatList = new Intl.ListFormat("en");
+
+    function accountTypes(types) {
+      return formatList.format(types) || "None";
+    }
+
+    function explainRules(evidence, dashboard) {
+      const causes = new Set(evidence.attribution.flatMap(item => item.minimal_rule_changes.flat()));
+      const differences = evidence.rule_differences;
+      const lines = [];
+      if (causes.has("allowed_account_types")) {
+        const accounts = differences.allowed_account_types;
+        for (const [side, other] of [["left", "right"], ["right", "left"]]) {
+          const types = accounts[side].filter(type => !accounts[other].includes(type));
+          if (types.length) {
+            lines.push(dashboard[side].name + " counts " + accountTypes(types) +
+              " accounts. " + dashboard[other].name + " excludes them.");
+          }
+        }
+      }
+      if (causes.has("activity_window_days")) {
+        const days = differences.activity_window_days;
+        lines.push(dashboard.left.name + " uses a " + days.left + "-day activity window. " +
+          dashboard.right.name + " uses a " + days.right + "-day window.");
+      }
+      if (causes.has("activity_timing")) {
+        lines.push("The time since the recorded activity changes between the two report dates.");
+      }
+      return lines;
+    }
+
+    function measureLine(label, value) {
+      const line = element("p", undefined, "measure-copy");
+      line.append(element("strong", label + " "), document.createTextNode(value));
+      return line;
+    }
+
+    function renderDefinitions(dashboard, history) {
+      byId("definitions").replaceChildren(...reportSides.map(side => {
+        const measure = dashboard[side];
+        const card = element("article", undefined, "card");
+        const version = (history ? "Version " : "Linked version ") + measure.version;
+        const days = measure.rules.activity_window_days;
+        card.append(element("h4", measure.name), element("p", version, "version"));
+        if (history) card.append(measureLine("Report date", measure.report_date),
+          measureLine("Effective from", measure.effective_from));
+        card.append(
+          measureLine("Eligible account types", accountTypes(measure.rules.allowed_account_types)),
+          measureLine("Activity window", "Up to " + days + (days === 1 ? " day" : " days") + " since last activity")
+        );
+        return card;
+      }));
+    }
+
+    function renderMeasureDescriptions(dashboard, history) {
+      byId("measure-descriptions").replaceChildren(...(history ? [] : reportSides.map(side => {
+        const measure = dashboard[side];
+        const card = element("article", undefined, "card");
+        card.append(element("h4", measure.name), element("p", measure.measure, "version"));
+        if (measure.measure_meaning) card.append(measureLine("What the number means", measure.measure_meaning));
+        card.append(measureLine("Published calculation", measure.description));
+        return card;
+      })));
+    }
+
+    function renderIncludedCustomers(evidence, dashboard) {
+      byId("highlight-note").hidden = !evidence.changed_customer_ids.length;
+      byId("included-customers").replaceChildren(...reportSides.map(side => {
+        const measure = dashboard[side];
+        const other = side === "left" ? "right" : "left";
+        const records = evidence.records.filter(row => row[side].included);
+        const card = element("article", undefined, "card");
+        card.append(element("h4", measure.name + " · " + measure.version),
+          element("p", records.length + (records.length === 1 ? " customer included" : " customers included"), "version"));
+        if (records.length) {
+          const list = element("ul", undefined, "record-ids");
+          list.append(...records.map(row => element("li", row.customer_id, row[other].included ? "" : "changed")));
+          card.append(list);
+        }
+        return card;
+      }));
+    }
+
+    function renderQueryChecks(evidence, dashboard) {
+      const queryCards = [];
+      for (const side of reportSides) {
+        const query = evidence.query_checks?.[side];
+        if (!query) continue;
+        const card = element("article", undefined, "card");
+        const measure = dashboard[side];
+        card.append(element("h3", measure.name));
+        if (measure.team_position) card.append(element("p", "“" + measure.team_position + "”", "team-position"));
+        const outcome = query.matches_version ? "Matches its linked version." : "Differs from its linked version.";
+        card.append(element("p", outcome + " Query returned " + query.sample_count + " sample customers.", "team-position"),
+          element("pre", query.statement));
+        queryCards.push(card);
+      }
+      byId("queries").replaceChildren(...queryCards);
+      byId("query-checks").hidden = !queryCards.length;
+    }
+
+    function renderFinding(evidence, dashboard) {
+      const exactRules = explainRules(evidence, dashboard);
+      byId("exact-rules").replaceChildren(...exactRules.map(rule => element("li", rule)));
+      byId("exact-rules").hidden = !exactRules.length;
+
+      const hasRuleDifference = Object.keys(evidence.rule_differences).length > 0;
+      const changedAccounts = evidence.rule_differences.allowed_account_types;
+      const typesChanged = changedAccounts && [...new Set([...changedAccounts.left, ...changedAccounts.right])]
+        .filter(type => changedAccounts.left.includes(type) !== changedAccounts.right.includes(type));
+      const accountRule = typesChanged?.length === 1 && typesChanged[0] === "trial"
+        ? "trial-account eligibility" : "account eligibility";
+      const causeGroups = new Map();
+      for (const item of evidence.attribution) {
+        const changes = item.minimal_rule_changes.map(group => group.map(key =>
+          key === "allowed_account_types" ? accountRule : ruleNames[key]).join(" and ")).join(" or ");
+        const team = dashboard[item.included_by].name;
+        const key = team + " because of " + changes;
+        causeGroups.set(key, (causeGroups.get(key) || 0) + 1);
+      }
+      const causes = [...causeGroups].map(([reason, count]) =>
+        count + (count === 1 ? " customer counts" : " customers count") + " only in " + reason + ".");
+      const equalTotals = evidence.sample_totals.left === evidence.sample_totals.right;
+      const finding = causes.length
+        ? (equalTotals ? "The totals match, but the dashboards count different customers. " : "") + causes.join(" ")
+        : hasRuleDifference ? "The rules differ. Every sample customer has the same inclusion decision." : "Both versions use the same rules.";
+      byId("finding").textContent = finding;
+
+      const cautions = evidence.description_cautions.map(side => {
+        const measure = dashboard[side];
+        const check = measure.description_check;
+        if (check.status === "conflict") {
+          const fields = Object.keys(check.differences).map(key => ruleNames[key]).join(" and ");
+          return `${measure.name}'s description conflicts with ${measure.version} on ${fields}.`;
+        }
+        return `${measure.name}'s description could not be verified against ${measure.version}.`;
+      });
+      for (const side of reportSides) {
+        const check = evidence.query_checks?.[side];
+        if (check && !check.matches_version) {
+          const lost = check.only_version_ids.length ? " Version-only customers: " + check.only_version_ids.join(", ") + "." : "";
+          const added = check.only_query_ids.length ? " Query-only customers: " + check.only_query_ids.join(", ") + "." : "";
+          cautions.push(dashboard[side].name + "'s team query differs from its linked definition." + lost + added);
+        }
+      }
+      byId("caution").hidden = !cautions.length;
+      byId("caution").textContent = cautions.length ? cautions.join(" ") + " The calculation uses the linked versions." : "";
+    }
+
+    function renderCustomerTable(evidence, dashboard, history) {
+      const heading = element("tr");
+      const when = history ? "Last recorded activity" : "Days inactive";
+      for (const name of ["Customer", "Account", when, dashboard.left.name, dashboard.right.name]) {
+        const cell = element("th", name);
+        cell.scope = "col";
+        heading.append(cell);
+      }
+      byId("table-head").replaceChildren(heading);
+      const different = evidence.records.filter(row => row.left.included !== row.right.included);
+      const showCustomers = byId("show-customers");
+      function drawRows(showAll) {
+        const rows = showAll ? evidence.records : different;
+        byId("customer-title").textContent = showAll ? "All sample customers" : "Customers counted differently";
+        byId("customer-table").hidden = !rows.length;
+        byId("empty-changes").hidden = rows.length > 0;
+        showCustomers.hidden = different.length === evidence.records.length;
+        showCustomers.textContent = showAll ? "Show only affected customers" : "Show all " + evidence.records.length + " customers";
+        showCustomers.setAttribute("aria-pressed", String(showAll));
+        byId("table-body").replaceChildren(...rows.map(row => {
+          const tr = element("tr", undefined, row.left.included !== row.right.included ? "changed" : "");
+          const customer = element("th", row.customer_id);
+          customer.scope = "row";
+          if (showAll) customer.append(element("span", "CSV line " + row.source_line, "reason"));
+          tr.append(customer, element("td", row.account_type),
+            element("td", history ? row.last_activity_date : row.days_since_last_activity));
+          for (const side of reportSides) {
+            const cell = element("td");
+            cell.append(element("span", row[side].included ? "Counted" : "Excluded", "decision"));
+            if (!row[side].included) cell.append(element("span", row[side].reason, "reason"));
+            const days = row[side].days_inactive;
+            if (history && days !== null) {
+              cell.append(element("span", days + (days === 1 ? " day" : " days") + " since activity", "reason"));
+            }
+            tr.append(cell);
+          }
+          return tr;
+        }));
+      }
+      showCustomers.onclick = () => drawRows(showCustomers.getAttribute("aria-pressed") !== "true");
+      drawRows(false);
+    }
+
+    function renderSources(evidence, dashboard, history) {
+      byId("sources").replaceChildren(...reportSides.map(side => {
+        const measure = dashboard[side];
+        const item = element("li");
+        item.append(element("strong", measure.name + " "));
+        if (history) {
+          item.append(document.createTextNode(measure.report_date + " uses " + measure.version),
+            element("p", measure.definition_source, "sources"));
+        } else {
+          item.append(element("p", measure.source + " · " + measure.definition_source, "sources"));
+        }
+        return item;
+      }), element("li", evidence.sample_source + " (line numbers in the full table)", "sources"));
+    }
+
+    function renderReport(report) {
+      const evidence = report.evidence;
+      const dashboard = Object.fromEntries(reportSides.map(side => [side, evidence[side + "_dashboard"]]));
+      const history = evidence.comparison_mode === "history";
+      byId("report-title").textContent = history ? "Active Customers rule history" : dashboard.left.name + " vs " + dashboard.right.name;
+      byId("history-note").hidden = !history;
+      byId("evidence-panel").open = false;
+      byId("record-details").open = false;
+      byId("sample-size").textContent = evidence.records.length + " sample records";
+      byId("measure-section").hidden = history;
+      byId("discrepancy-title").textContent = history ? "2. Exact rule and included sample records" : "3. Exact rule and included sample records";
+
+      renderDefinitions(dashboard, history);
+      renderMeasureDescriptions(dashboard, history);
+      renderIncludedCustomers(evidence, dashboard);
+      renderQueryChecks(evidence, dashboard);
+      renderFinding(evidence, dashboard);
+      renderCustomerTable(evidence, dashboard, history);
+      renderSources(evidence, dashboard, history);
+      byId("report").hidden = false;
+    }
+
+    async function post(path, body) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const message = [result.detail, result.message, result.error?.message]
+          .find(value => typeof value === "string");
+        throw new Error(message || "The request could not finish.");
+      }
+      return result;
+    }
+
+    function setBusy(busy) {
+      scanButton.disabled = historyButton.disabled = beforeDate.disabled = afterDate.disabled = busy;
+      for (const button of findings.querySelectorAll("button")) button.disabled = busy;
+    }
+
+    function showProblem(message) {
+      problem.textContent = message;
+      problem.hidden = false;
+      progress.textContent = "";
+      problem.scrollIntoView({block: "nearest"});
+    }
+
+    async function runInvestigation(payload, button, loadingLabel) {
+      if (scanButton.disabled) return;
+      const originalLabel = button.textContent;
+      setBusy(true);
+      button.textContent = loadingLabel;
+      problem.hidden = true;
+      byId("report").hidden = true;
+      byId("workflow").hidden = true;
+      progress.textContent = "Checking the selected rules and customer records…";
+      try {
+        const {report} = await post("/chat", payload);
+        if (!report.evidence) {
+          showProblem(report.message);
+          return;
+        }
+        renderWorkflow(report);
+        renderReport(report);
+        progress.textContent = "Investigation complete";
+        byId("report-title").focus({preventScroll: true});
+        byId("report-title").scrollIntoView({block: "start"});
+      } catch (error) {
+        showProblem(error.message);
+      } finally {
+        button.textContent = originalLabel;
+        setBusy(false);
+      }
+    }
+
+    function renderScan(scan) {
+      const findingsCount = scan.findings.length;
+      const scanned = "Checked " + scan.checked_pairs + " pairs across " + scan.dashboard_count + " dashboards.";
+      let outcome = " No discrepancies found.";
+      if (findingsCount) outcome = findingsCount === 1 ? " One pair needs review." : " " + findingsCount + " pairs need review.";
+      if (scan.blocked.length) outcome += " " + scan.blocked.length + " could not be checked.";
+      if (!scan.checked_pairs) outcome = " No dashboard pair was successfully checked.";
+      byId("scan-summary").textContent = scanned + outcome;
+      byId("scan-blocked").replaceChildren(...scan.blocked.map(issue =>
+        element("li", issue.pair.join(" vs ") + " · " + issue.message)));
+      byId("scan-blocked").hidden = !scan.blocked.length;
+      findings.replaceChildren(...scan.findings.map(finding => {
+        const card = element("article", undefined, "card finding-card");
+        const button = element("button", "Investigate", "secondary");
+        button.type = "button";
+        button.setAttribute("aria-label", "Investigate " + finding.names.join(" vs "));
+        button.addEventListener("click", () => runInvestigation({dashboards: finding.ids}, button, "Investigating…"));
+        const totals = finding.names.map((name, index) => name + " " + finding.totals[index]).join(" · ");
+        const changed = finding.changed_customers;
+        const affected = changed === 1 ? "1 customer counted differently" : changed + " customers counted differently";
+        card.append(element("h3", finding.names.join(" vs ")), element("p", totals),
+          element("p", finding.measure + " · " + finding.categories.join(" · "), "status"),
+          element("p", affected, "status"), button);
+        return card;
+      }));
+      byId("scan-results").hidden = false;
+    }
+
+    historyButton.addEventListener("click", () => {
+      if (!beforeDate.reportValidity() || !afterDate.reportValidity()) return;
+      if (beforeDate.value >= afterDate.value) {
+        showProblem("The earlier report date must come before the later one.");
+        return;
+      }
+      runInvestigation({report_dates: [beforeDate.value, afterDate.value]}, historyButton, "Comparing versions…");
+    });
+
+    scanButton.addEventListener("click", async () => {
+      setBusy(true);
+      progress.textContent = "Scanning dashboard definitions…";
+      problem.hidden = true;
+      byId("report").hidden = true;
+      byId("scan-results").hidden = true;
+      try {
+        const result = await post("/scan", {});
+        renderScan(result.scan);
+        progress.textContent = "Scan complete";
+      } catch (error) {
+        showProblem(error.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+  </script>
+</body>
+</html>
